@@ -1,0 +1,7 @@
+# Claude Code のローカル設定（公開不要）
+.claude/
+
+# OS 生成ファイル
+.DS_Store
+Thumbs.db
+desktop.ini

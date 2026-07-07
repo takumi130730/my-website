@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI家計簿</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <h1 class="app-title">💰 AI家計簿</h1>
+      <button id="openSettings" class="icon-btn" title="設定">⚙️ 設定</button>
+    </div>
+  </header>
+
+  <!-- タブ -->
+  <nav class="tabs">
+    <div class="tabs-inner">
+      <button class="tab active" data-tab="home"><span class="tab-icon">🏠</span><span class="tab-label">ホーム</span></button>
+      <button class="tab" data-tab="calendar"><span class="tab-icon">📅</span><span class="tab-label">カレンダー</span></button>
+      <button class="tab" data-tab="breakdown"><span class="tab-icon">📊</span><span class="tab-label">内訳</span></button>
+      <button class="tab" data-tab="recurring"><span class="tab-icon">🔁</span><span class="tab-label">定期</span></button>
+      <button class="tab" data-tab="history"><span class="tab-icon">📖</span><span class="tab-label">履歴</span></button>
+    </div>
+  </nav>
+
+  <!-- 月ナビ（全タブ共通） -->
+  <div class="month-nav-bar">
+    <div class="month-nav">
+      <button id="prevMonth" class="nav-btn">‹</button>
+      <span id="currentMonthLabel" class="month-label">2026年7月</span>
+      <button id="nextMonth" class="nav-btn">›</button>
+    </div>
+  </div>
+
+  <main class="container">
+    <!-- ============ ホーム ============ -->
+    <section class="tab-page active" id="page-home">
+      <div class="summary-cards">
+        <div class="summary-card">
+          <span class="summary-card-label">今月の支出</span>
+          <span id="totalExpense" class="summary-card-value expense">¥0</span>
+        </div>
+        <div class="summary-card">
+          <span class="summary-card-label">今月の収入</span>
+          <span id="totalIncome" class="summary-card-value income">¥0</span>
+        </div>
+        <div class="summary-card">
+          <span class="summary-card-label">収支</span>
+          <span id="balance" class="summary-card-value">¥0</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">支出トップ</h2>
+        <div id="homeTopCategories" class="top-cat-list"></div>
+        <p id="homeEmpty" class="empty-hint">まだ今月の記録がありません</p>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">最近の記録</h2>
+        <div id="homeRecent" class="recent-list"></div>
+      </div>
+    </section>
+
+    <!-- ============ カレンダー ============ -->
+    <section class="tab-page" id="page-calendar">
+      <div class="panel">
+        <div class="calendar-total-bar">
+          <div class="cal-total-item">
+            <span class="cal-total-label">この月の支出</span>
+            <span id="calTotalExpense" class="cal-total-value expense">¥0</span>
+          </div>
+          <div class="cal-total-item">
+            <span class="cal-total-label">この月の収入</span>
+            <span id="calTotalIncome" class="cal-total-value income">¥0</span>
+          </div>
+        </div>
+        <div class="calendar-weekdays">
+          <span class="wd sun">日</span><span class="wd">月</span><span class="wd">火</span>
+          <span class="wd">水</span><span class="wd">木</span><span class="wd">金</span><span class="wd sat">土</span>
+        </div>
+        <div id="calendarGrid" class="calendar-grid"></div>
+        <p class="calendar-hint">日付をタップすると、その日の記録を追加できます</p>
+      </div>
+    </section>
+
+    <!-- ============ 内訳 ============ -->
+    <section class="tab-page" id="page-breakdown">
+      <div class="panel">
+        <h2 class="panel-title">カテゴリ別の内訳</h2>
+        <div class="chart-wrap">
+          <canvas id="categoryChart"></canvas>
+          <p id="chartEmpty" class="empty-hint">まだ支出がありません</p>
+        </div>
+        <div id="breakdownList" class="breakdown-list"></div>
+      </div>
+      <div class="panel">
+        <h2 class="panel-title">🤖 AI分析</h2>
+        <button id="aiAnalyze" class="analyze-btn">今月の支出を分析してもらう</button>
+        <div id="aiResult" class="ai-result hidden"></div>
+      </div>
+    </section>
+
+    <!-- ============ 定期・サブスク ============ -->
+    <section class="tab-page" id="page-recurring">
+      <div class="panel">
+        <h2 class="panel-title">定期・サブスクの登録</h2>
+        <p class="recurring-desc">サブスク代・定期代など、毎月かかる固定費を登録します。登録すると毎月の集計・カレンダー・内訳に自動で反映されます。</p>
+        <form id="recurringForm" class="recurring-form">
+          <div class="rec-field rec-type-field">
+            <span class="field-label">種別</span>
+            <select id="recType">
+              <option value="expense">支出</option>
+              <option value="income">収入</option>
+            </select>
+          </div>
+          <div class="rec-field rec-desc-field">
+            <span class="field-label">名称</span>
+            <input type="text" id="recDesc" placeholder="例: Netflix / 定期代" autocomplete="off" />
+          </div>
+          <div class="rec-field">
+            <span class="field-label">金額（毎月）</span>
+            <div class="amount-input">
+              <span class="yen">¥</span>
+              <input type="number" id="recAmount" placeholder="0" min="0" step="1" />
+            </div>
+          </div>
+          <div class="rec-field">
+            <span class="field-label">カテゴリ</span>
+            <select id="recCat"></select>
+          </div>
+          <div class="rec-field rec-day-field">
+            <span class="field-label">毎月の支払日</span>
+            <div class="rec-day-input">
+              毎月 <input type="number" id="recDay" min="1" max="31" value="1" /> 日
+            </div>
+          </div>
+          <button type="submit" class="submit-btn rec-submit">登録する</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="rec-list-header">
+          <h2 class="panel-title">登録済みの固定費</h2>
+          <span id="recTotal" class="rec-total"></span>
+        </div>
+        <div id="recurringList" class="recurring-list"></div>
+        <p id="recurringEmpty" class="empty-hint">まだ登録がありません</p>
+      </div>
+    </section>
+
+    <!-- ============ 履歴 ============ -->
+    <section class="tab-page" id="page-history">
+      <div class="panel">
+        <div class="history-header">
+          <h2 class="panel-title">履歴</h2>
+          <div class="history-actions">
+            <button id="exportBtn" class="text-btn">エクスポート</button>
+            <button id="importBtn" class="text-btn">インポート</button>
+            <input type="file" id="importFile" accept="application/json" hidden />
+          </div>
+        </div>
+        <p class="history-hint">日付をタップすると、その日の記録を確認・編集できます</p>
+        <div class="table-wrap">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>日付</th>
+                <th class="right">支出</th>
+                <th class="right">収入</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+          <p id="historyEmpty" class="empty-hint">この月の記録はまだありません</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 記録追加ボタン（フローティング） -->
+  <button id="fab" class="fab" title="記録する">＋</button>
+
+  <!-- ============ 日別の記録管理モーダル ============ -->
+  <div id="entryModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="entry"></div>
+    <div class="modal-content entry-modal">
+      <h2>記録の管理</h2>
+
+      <label class="field">
+        <span class="field-label">日付</span>
+        <input type="date" id="date" required />
+      </label>
+
+      <!-- その日の既存記録（削除できる） -->
+      <div class="field">
+        <span class="field-label">
+          この日の記録
+          <span class="day-total-hint" id="dayTotalHint"></span>
+        </span>
+        <div id="dayEntryList" class="day-entry-list"></div>
+      </div>
+
+      <!-- 追加フォーム（複数一括入力） -->
+      <form id="entryForm" class="entry-form">
+        <span class="field-label">記録を追加</span>
+        <div id="entryRows" class="entry-rows"></div>
+        <button type="button" id="addRow" class="add-row-btn">＋ 行を追加</button>
+
+        <div class="batch-total" id="batchTotal"></div>
+
+        <div class="modal-actions">
+          <button type="button" class="text-btn" data-close="entry">閉じる</button>
+          <button type="submit" class="submit-btn small">追加する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 行テンプレート -->
+  <template id="rowTemplate">
+    <div class="entry-row">
+      <div class="entry-row-head">
+        <select class="row-type">
+          <option value="expense">支出</option>
+          <option value="income">収入</option>
+        </select>
+        <button type="button" class="row-remove" title="この行を削除">✕</button>
+      </div>
+      <input type="text" class="row-desc" placeholder="例: スーパーで買い物" autocomplete="off" />
+      <div class="entry-row-bottom">
+        <div class="amount-input row-amount-wrap">
+          <span class="yen">¥</span>
+          <input type="number" class="row-amount" placeholder="0" min="0" step="1" />
+        </div>
+        <select class="row-cat"></select>
+        <button type="button" class="row-ai ai-mini-btn" title="AIでカテゴリ分類">✨</button>
+      </div>
+    </div>
+  </template>
+
+  <!-- ============ 設定モーダル ============ -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="settings"></div>
+    <div class="modal-content">
+      <h2>設定</h2>
+      <label class="field">
+        <span class="field-label">Claude APIキー</span>
+        <input type="password" id="apiKeyInput" placeholder="sk-ant-..." autocomplete="off" />
+        <small class="hint">
+          <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>
+          で発行できます。キーはこの端末のブラウザ内にのみ保存されます。
+        </small>
+      </label>
+      <label class="field">
+        <span class="field-label">モデル</span>
+        <select id="modelInput">
+          <option value="claude-haiku-4-5-20251001">Haiku 4.5（高速・低コスト / おすすめ）</option>
+          <option value="claude-sonnet-5">Sonnet 5（バランス）</option>
+          <option value="claude-opus-4-8">Opus 4.8（最高性能）</option>
+        </select>
+      </label>
+      <div class="modal-actions">
+        <button class="text-btn" data-close="settings">閉じる</button>
+        <button id="saveSettings" class="submit-btn small">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
